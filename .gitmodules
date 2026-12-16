@@ -1,0 +1,4 @@
+[submodule "invidious"]
+	path = invidious
+	url = https://git.nerdvpn.de/NerdVPN.de/invidious
+	branch = nerdvpn
