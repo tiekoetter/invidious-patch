@@ -3,7 +3,24 @@ set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source_repo="$root/invidious/build"
-destination="${1:-$root/.work/invidious}"
+variant=full
+if [[ "${1:-}" == "--lite" ]]; then
+  variant=lite
+  shift
+fi
+if (( $# > 1 )); then
+  echo "Usage: $0 [--lite] [checkout]" >&2
+  exit 1
+fi
+if [[ "$variant" == lite ]]; then
+  upstream_dir="$root/invidious/patches/invidious-lite"
+  local_dir="$root/patches-lite"
+  destination="${1:-$root/.work/invidious-lite}"
+else
+  upstream_dir="$root/invidious/patches/invidious"
+  local_dir="$root/patches"
+  destination="${1:-$root/.work/invidious}"
+fi
 
 if [[ -e "$destination" ]]; then
   echo "Destination already exists: $destination" >&2
@@ -19,12 +36,13 @@ git -C "$source_repo" cat-file -e "$base^{commit}"
 mkdir -p "$(dirname "$destination")"
 git clone --quiet --no-hardlinks --no-checkout "$source_repo" "$destination"
 git -C "$destination" checkout --quiet --detach "$base"
+git -C "$destination" config wrapper.variant "$variant"
 
 export LC_ALL=C
 shopt -s nullglob
-upstream_patches=("$root"/invidious/patches/invidious/*.patch)
+upstream_patches=("$upstream_dir"/*.patch)
 if (( ${#upstream_patches[@]} == 0 )); then
-  echo "No upstream Invidious patches found" >&2
+  echo "No upstream $variant Invidious patches found" >&2
   exit 1
 fi
 for patch in "${upstream_patches[@]}"; do
@@ -38,7 +56,7 @@ GIT_AUTHOR_DATE="$fork_date" GIT_COMMITTER_DATE="$fork_date" \
   -c user.email="invidious-patch@localhost" commit --quiet -m "Apply NerdVPN Invidious patches"
 git -C "$destination" -c tag.gpgSign=false tag wrapper-base
 
-local_patches=("$root"/patches/*.patch)
+local_patches=("$local_dir"/*.patch)
 if (( ${#local_patches[@]} )); then
   git -C "$destination" -c commit.gpgsign=false -c user.name="Invidious patch wrapper" \
     -c user.email="invidious-patch@localhost" am --committer-date-is-author-date "${local_patches[@]}"

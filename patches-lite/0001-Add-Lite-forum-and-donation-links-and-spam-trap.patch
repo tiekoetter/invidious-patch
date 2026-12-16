@@ -1,0 +1,38 @@
+From 0089bc22d1ac008c5b18745c97fab5d6e79b0d34 Mon Sep 17 00:00:00 2001
+From: Copilot <223556219+Copilot@users.noreply.github.com>
+Date: Wed, 16 Dec 2026 19:47:19 +0100
+Subject: [PATCH] Add Lite forum and donation links and spam trap
+
+Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
+---
+ src/invidious/views/template.ecr | 7 ++++++-
+ 1 file changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/src/invidious/views/template.ecr b/src/invidious/views/template.ecr
+index fe0edb6a..f9ff750f 100644
+--- a/src/invidious/views/template.ecr
++++ b/src/invidious/views/template.ecr
+@@ -235,7 +235,9 @@
+                         <% if CONFIG.modified_source_code_url %>
+                             <li><a href="<%= CONFIG.modified_source_code_url %>"><%= I18n.translate(locale, "footer_modfied_source_code") %></a></li>
+                         <% end %>
+-                        <li><a href="https://invidious.io/donate/"><%= I18n.translate(locale, "footer_donate_page") %></a></li>
++                        <li><a href="https://forum.tiekoetter.com">Forum</a></li>
++                        <li><a href="https://www.tiekoetter.com/donate"><%= I18n.translate(locale, "footer_donate_page") %> @ Tiekoetter.com</a></li>
++                        <li><a href="https://invidious.io/donate/"><%= I18n.translate(locale, "footer_donate_page") %> @ Invidious.io</a></li>
+                     </ul>
+                     <% if CONFIG.footer %>
+                         <div id="footer-info" class="footer__info">
+@@ -286,6 +288,9 @@
+         <%# The watch page and its error pages follow the check interval, all others poll slowly %>
+         <script src="/js/backend_status.js?v=<%= ASSET_COMMIT %>" data-interval="<%= env.request.path == "/watch" ? CONFIG.check_backends_interval : 15 %>"></script>
+     <% end %>
++    <span aria-hidden="true" style="display:none;">
++      Contact: tinbox@tiekoetter.com
++    </span>
+ </body>
+ 
+ </html>
+-- 
+2.56.1
+

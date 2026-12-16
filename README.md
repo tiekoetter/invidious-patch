@@ -1,15 +1,27 @@
 # Invidious patch wrapper
 
-Builds the [NerdVPN Invidious fork](https://git.nerdvpn.de/NerdVPN.de/invidious)
-at a pinned revision, with an optional local patch series. Inspired by
+Builds the full and Lite variants of the
+[NerdVPN Invidious fork](https://git.nerdvpn.de/NerdVPN.de/invidious)
+at a pinned revision, with separate local patch series. Inspired by
 [invidious-companion-patch](https://github.com/tiekoetter/invidious-companion-patch).
-The pinned fork itself contains the Invidious application as a second submodule
-and its own patches. This wrapper applies **all** of the fork's `patches/invidious`
-series first, including its instance-specific patches, then applies this
-repository's `patches/*.patch` in filename order. The local patch adds a forum
-link, a hidden spam-trap address, and a Tiekoetter.com donation link alongside
-the fork's existing donation options. This builds the normal fork, not its
-separate Lite variant.
+The pinned fork contains the Invidious application as a second submodule and
+its own patches. The wrapper applies the appropriate upstream series, followed
+by the local series, in filename order:
+
+| Variant | Upstream series | Local series |
+| --- | --- | --- |
+| Full | `invidious/patches/invidious` | `patches/*.patch` |
+| Lite | `invidious/patches/invidious-lite` | `patches-lite/*.patch` |
+
+Both variants include the forum link and hidden spam-trap address. Full adds a
+Tiekoetter.com link to the fork's donation page; Lite adds it to the footer,
+alongside the existing Invidious.io donation link.
+
+Lite uses Redis without PostgreSQL. It removes accounts, subscriptions, the
+popular feed, API access keys and the fork's donation page. Disabling
+registration on a full instance does not disable existing accounts. Back up
+PostgreSQL and retain the original image before switching; see the fork's
+[Lite deployment guide](./invidious/patches/invidious-lite/README.md).
 
 ## Setup and build
 
@@ -23,10 +35,11 @@ git submodule update --init invidious
 git -C invidious submodule update --init build
 ```
 
-Build a local release image (the optional second argument is `development`):
+Build a local release image (the optional final argument is `development`):
 
 ```sh
 ./scripts/build-container-image.sh invidious-patch:local release
+./scripts/build-container-image.sh --lite invidious-patch-lite:local release
 ```
 
 Each build prepares a fresh temporary checkout, builds the fork's required
@@ -62,7 +75,13 @@ local patch application).
 
 Preparation refuses to replace an existing `.work/invidious` checkout. Remove
 it only after saving any work, then prepare again. Both scripts accept an
-alternative checkout path as their first argument.
+alternative checkout path after any `--lite` flag. For Lite, use
+`./scripts/apply-patches.sh --lite` and
+`./scripts/format-patches.sh --lite`; the checkout is
+`.work/invidious-lite` and patches are exported to `patches-lite/`.
+The two series are independent, and each patch must apply to its own variant.
+Run `./tests/test-variants.sh` to check patch replay and build selection for
+both variants without Docker.
 
 ## Updating versions
 
@@ -74,7 +93,8 @@ latest fork revision:
 git submodule update --remote invidious
 git -C invidious submodule update --init build
 ./scripts/apply-patches.sh
-# Test or build, then commit the changed invidious submodule pointer.
+./scripts/apply-patches.sh --lite
+# Test or build both variants, then commit the changed invidious submodule pointer.
 ```
 
 Use a fresh preparation checkout as described above. To pin a specific fork
@@ -84,7 +104,9 @@ resolve and refresh them before accepting the version update. The scheduled
 GitHub workflow proposes updates in a pull request and reports patch failures.
 The repository's GitHub Actions settings must allow workflows to create pull
 requests. The build workflow publishes successful default-branch and version-tag
-builds to GHCR; pull requests are built without publishing.
+builds to separate GHCR images: `ghcr.io/tiekoetter/invidious-patch` and
+`ghcr.io/tiekoetter/invidious-patch-lite`. Each has its own `latest`, version,
+and SHA tags. Pull requests are built without publishing.
 
 ## GitHub Actions source mirror
 

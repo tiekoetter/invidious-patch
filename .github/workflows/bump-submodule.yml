@@ -37,11 +37,21 @@ jobs:
         if: steps.update.outputs.changed == 'true'
         continue-on-error: true
         run: ./scripts/apply-patches.sh
+      - name: Check Lite patches
+        id: patches_lite
+        if: steps.update.outputs.changed == 'true'
+        continue-on-error: true
+        run: ./scripts/apply-patches.sh --lite
       - name: Build and test image
         id: build
         if: steps.update.outputs.changed == 'true' && steps.patches.outcome == 'success'
         continue-on-error: true
         run: ./scripts/build-container-image.sh invidious-patch:bump
+      - name: Build and test Lite image
+        id: build_lite
+        if: steps.update.outputs.changed == 'true' && steps.patches_lite.outcome == 'success'
+        continue-on-error: true
+        run: ./scripts/build-container-image.sh --lite invidious-patch-lite:bump
       - name: Create update pull request
         id: pr
         if: steps.update.outputs.changed == 'true'
@@ -54,8 +64,10 @@ jobs:
           body: |
             Fork revision: `${{ steps.update.outputs.before }}` → `${{ steps.update.outputs.after }}`
 
-            Patch application: `${{ steps.patches.outcome }}`
-            Image build and Crystal specs: `${{ steps.build.outcome }}`
+            Full patch application: `${{ steps.patches.outcome }}`
+            Full image build and Crystal specs: `${{ steps.build.outcome }}`
+            Lite patch application: `${{ steps.patches_lite.outcome }}`
+            Lite image build and Crystal specs: `${{ steps.build_lite.outcome }}`
 
             The pointer is updated even if verification fails so patches can be fixed in this PR.
           add-paths: invidious
@@ -66,20 +78,23 @@ jobs:
           HEAD_SHA: ${{ steps.pr.outputs.pull-request-head-sha }}
           PATCH_RESULT: ${{ steps.patches.outcome }}
           BUILD_RESULT: ${{ steps.build.outcome }}
+          LITE_PATCH_RESULT: ${{ steps.patches_lite.outcome }}
+          LITE_BUILD_RESULT: ${{ steps.build_lite.outcome }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          if [ "$PATCH_RESULT" = success ] && [ "$BUILD_RESULT" = success ]; then
+          if [ "$PATCH_RESULT" = success ] && [ "$BUILD_RESULT" = success ] &&
+             [ "$LITE_PATCH_RESULT" = success ] && [ "$LITE_BUILD_RESULT" = success ]; then
             state=success
-            description="Patches and image build passed"
+            description="Full and Lite patches and builds passed"
           else
             state=failure
-            description="Patch application or image build failed"
+            description="Full or Lite patch application or build failed"
           fi
           gh api --method POST "repos/$GITHUB_REPOSITORY/statuses/$HEAD_SHA" \
             -f "state=$state" -f "context=Invidious bump verification" \
             -f "description=$description" -f "target_url=$RUN_URL"
       - name: Fail if verification failed
-        if: steps.update.outputs.changed == 'true' && (steps.patches.outcome != 'success' || steps.build.outcome != 'success')
+        if: steps.update.outputs.changed == 'true' && (steps.patches.outcome != 'success' || steps.build.outcome != 'success' || steps.patches_lite.outcome != 'success' || steps.build_lite.outcome != 'success')
         run: |
           echo "::error::The version update needs attention; see patch and build steps."
           exit 1

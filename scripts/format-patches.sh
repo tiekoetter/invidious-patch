@@ -2,10 +2,31 @@
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-checkout="${1:-$root/.work/invidious}"
-patch_dir="$root/patches"
+variant=full
+if [[ "${1:-}" == "--lite" ]]; then
+  variant=lite
+  shift
+fi
+if (( $# > 1 )); then
+  echo "Usage: $0 [--lite] [checkout]" >&2
+  exit 1
+fi
+if [[ "$variant" == lite ]]; then
+  checkout="${1:-$root/.work/invidious-lite}"
+  patch_dir="$root/patches-lite"
+else
+  checkout="${1:-$root/.work/invidious}"
+  patch_dir="$root/patches"
+fi
 
 git -C "$checkout" rev-parse --verify wrapper-base >/dev/null
+if ! checkout_variant="$(git -C "$checkout" config --get wrapper.variant)"; then
+  checkout_variant=full
+fi
+if [[ "$checkout_variant" != "$variant" ]]; then
+  echo "Checkout is for $checkout_variant, not $variant." >&2
+  exit 1
+fi
 if [[ -n "$(git -C "$checkout" status --porcelain)" ]]; then
   echo "Commit or discard checkout changes before exporting patches." >&2
   exit 1
