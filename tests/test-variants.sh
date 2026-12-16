@@ -5,7 +5,13 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/invidious-variant-test.XXXXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
 
-"$root/scripts/apply-patches.sh" "$tmp/full" >/dev/null
+GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=maintenance.auto GIT_CONFIG_VALUE_0=true \
+  GIT_CONFIG_KEY_1=gc.auto GIT_CONFIG_VALUE_1=1 GIT_TRACE="$tmp/git-trace" \
+  "$root/scripts/apply-patches.sh" "$tmp/full" >/dev/null
+if grep -Eq 'git (maintenance run --auto|gc --auto)' "$tmp/git-trace"; then
+  echo "Checkout preparation launched automatic Git maintenance." >&2
+  exit 1
+fi
 "$root/scripts/apply-patches.sh" --lite "$tmp/lite" >/dev/null
 
 test -f "$tmp/full/src/invidious/views/donate.ecr"

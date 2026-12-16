@@ -52,13 +52,15 @@ done
 git -C "$destination" add -f -A
 fork_date="$(git -C "$root/invidious" show -s --format=%cI HEAD)"
 GIT_AUTHOR_DATE="$fork_date" GIT_COMMITTER_DATE="$fork_date" \
-  git -C "$destination" -c commit.gpgsign=false -c user.name="Invidious patch wrapper" \
+  git -C "$destination" -c maintenance.auto=false -c gc.auto=0 \
+  -c commit.gpgsign=false -c user.name="Invidious patch wrapper" \
   -c user.email="invidious-patch@localhost" commit --quiet -m "Apply NerdVPN Invidious patches"
 git -C "$destination" -c tag.gpgSign=false tag wrapper-base
 
 local_patches=("$local_dir"/*.patch)
 if (( ${#local_patches[@]} )); then
-  git -C "$destination" -c commit.gpgsign=false -c user.name="Invidious patch wrapper" \
+  git -C "$destination" -c maintenance.auto=false -c gc.auto=0 \
+    -c commit.gpgsign=false -c user.name="Invidious patch wrapper" \
     -c user.email="invidious-patch@localhost" am --committer-date-is-author-date "${local_patches[@]}"
 else
   echo "No local patches to apply."
