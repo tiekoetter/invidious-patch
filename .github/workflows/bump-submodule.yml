@@ -21,10 +21,11 @@ jobs:
       - uses: actions/checkout@v7
       - name: Update pinned fork
         id: update
+        env:
+          MIRROR_SSH_KEY: ${{ secrets.INVIDIOUS_MIRROR_SSH_KEY }}
         run: |
           before="$(git rev-parse HEAD:invidious)"
-          git submodule update --init --remote invidious
-          git -C invidious submodule update --init build
+          ./scripts/fetch-ci-source.sh latest
           after="$(git -C invidious rev-parse HEAD)"
           echo "before=$before" >> "$GITHUB_OUTPUT"
           echo "after=$after" >> "$GITHUB_OUTPUT"

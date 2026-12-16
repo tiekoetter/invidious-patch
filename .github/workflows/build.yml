@@ -19,9 +19,9 @@ jobs:
         with:
           submodules: false
       - name: Initialize pinned source
-        run: |
-          git submodule update --init invidious
-          git -C invidious submodule update --init build
+        env:
+          MIRROR_SSH_KEY: ${{ secrets.INVIDIOUS_MIRROR_SSH_KEY }}
+        run: ./scripts/fetch-ci-source.sh
       - name: Build patched image
         run: ./scripts/build-container-image.sh invidious-patch:ci
       - name: Image metadata

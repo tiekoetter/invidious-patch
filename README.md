@@ -81,3 +81,23 @@ GitHub workflow proposes updates in a pull request and reports patch failures.
 The repository's GitHub Actions settings must allow workflows to create pull
 requests. The build workflow publishes successful default-branch and version-tag
 builds to GHCR; pull requests are built without publishing.
+
+## GitHub Actions source mirror
+
+GitHub Actions fetches the fork through a read-only SSH mirror on
+`luna.sys.tiekoetter.net:27`; local clones continue to use the URL in
+`.gitmodules`. The mirror refreshes from NerdVPN on each connection, and fails
+the fetch if the refresh fails. The application submodule still comes directly
+from GitHub.
+
+Set the repository Actions secret `INVIDIOUS_MIRROR_SSH_KEY` to the private
+key authorized for the mirror. The SSH host key is pinned in
+`scripts/fetch-ci-source.sh`; verify and update it if the server key changes.
+Repository secrets are not available to pull requests from forks, so those
+builds require a trusted branch or maintainer-run workflow instead.
+
+On the server, `scripts/serve-invidious-mirror.sh` is the forced command for
+the mirror key. Its account must have Git, `flock`, and a bare mirror at
+`~/invidious.git` created with `git clone --mirror` from the URL in
+`.gitmodules`. The key must use the `restrict` authorized-keys option and a
+forced command pointing to the installed script.
