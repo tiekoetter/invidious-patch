@@ -29,6 +29,8 @@ Build a local release image (the optional second argument is `development`):
 
 Each build prepares a fresh temporary checkout, builds the fork's required
 `nerdvpn/crystal-oci:latest` builder image, and builds the application image.
+The builder pulls its Crystal base directly from Docker Hub, preserving the
+Crystal and OpenSSL versions specified by the pinned fork.
 The temporary checkout is removed even on failure. The original source
 checkouts are not modified. The image build runs the application's Crystal
 specs through its Dockerfile. See the fork's README for its runtime

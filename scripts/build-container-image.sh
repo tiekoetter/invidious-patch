@@ -21,5 +21,11 @@ tmp="$(mktemp -d "${TMPDIR:-/tmp}/invidious-patch.XXXXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
 
 "$root/scripts/apply-patches.sh" "$tmp/invidious"
-docker build -t nerdvpn/crystal-oci:latest "$root/invidious/crystal-oci"
+sed 's|^FROM mirror\.gcr\.io/84codes/crystal:|FROM 84codes/crystal:|' \
+  "$root/invidious/crystal-oci/Dockerfile" > "$tmp/crystal.Dockerfile"
+if ! grep -Eq '^FROM (docker\.io/)?84codes/crystal:' "$tmp/crystal.Dockerfile"; then
+  echo "Crystal builder Dockerfile does not contain the expected base image." >&2
+  exit 1
+fi
+docker build -f - -t nerdvpn/crystal-oci:latest "$root/invidious/crystal-oci" < "$tmp/crystal.Dockerfile"
 docker build --build-arg "release=$release" -f "$tmp/invidious/docker/Dockerfile" -t "$image" "$tmp/invidious"
