@@ -1,0 +1,54 @@
+From 89e88f3b757ccc5e5c5981fb24a17b7d1f3b3d6e Mon Sep 17 00:00:00 2001
+From: Copilot <223556219+Copilot@users.noreply.github.com>
+Date: Wed, 16 Dec 2026 19:35:51 +0100
+Subject: [PATCH] Add forum and donation links and spam trap
+
+Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
+---
+ src/invidious/views/donate.ecr   | 9 +++++++++
+ src/invidious/views/template.ecr | 4 ++++
+ 2 files changed, 13 insertions(+)
+
+diff --git a/src/invidious/views/donate.ecr b/src/invidious/views/donate.ecr
+index d9b16f54..7a0460df 100644
+--- a/src/invidious/views/donate.ecr
++++ b/src/invidious/views/donate.ecr
+@@ -67,4 +67,13 @@
+     </div>
+ </div>
+ 
++<div id="donate-tiekoetter" class="donate-page">
++    <h2><%= I18n.translate(locale, "footer_donate_page") %> @ Tiekoetter.com</h2>
++    <div class="donate-methods">
++        <div class="donate-method">
++            <a class="button" href="https://www.tiekoetter.com/donate" target="_blank" rel="noopener">tiekoetter.com/donate</a>
++        </div>
++    </div>
++</div>
++
+ <script src="/js/donate.js?v=<%= ASSET_COMMIT %>"></script>
+diff --git a/src/invidious/views/template.ecr b/src/invidious/views/template.ecr
+index 3a1d14a4..3f19a179 100644
+--- a/src/invidious/views/template.ecr
++++ b/src/invidious/views/template.ecr
+@@ -300,6 +300,7 @@
+                         <% if CONFIG.modified_source_code_url %>
+                             <li><a href="<%= CONFIG.modified_source_code_url %>"><%= I18n.translate(locale, "footer_modfied_source_code") %></a></li>
+                         <% end %>
++                        <li><a href="https://forum.tiekoetter.com">Forum</a></li>
+                         <li><a href="/donate/"><%= I18n.translate(locale, "footer_donate_page") %></a></li>
+                     </ul>
+                     <% if CONFIG.footer %>
+@@ -351,6 +352,9 @@
+         <script src="/js/notifications.js?v=<%= ASSET_COMMIT %>"></script>
+         <% end %>
+     <% end %>
++    <span aria-hidden="true" style="display:none;">
++      Contact: tinbox@tiekoetter.com
++    </span>
+ </body>
+ 
+ </html>
+-- 
+2.56.1
+

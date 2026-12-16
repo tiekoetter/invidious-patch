@@ -6,8 +6,10 @@ at a pinned revision, with an optional local patch series. Inspired by
 The pinned fork itself contains the Invidious application as a second submodule
 and its own patches. This wrapper applies **all** of the fork's `patches/invidious`
 series first, including its instance-specific patches, then applies this
-repository's `patches/*.patch` in filename order. There are currently no local
-patches. This builds the normal fork, not its separate Lite variant.
+repository's `patches/*.patch` in filename order. The local patch adds a forum
+link, a hidden spam-trap address, and a Tiekoetter.com donation link alongside
+the fork's existing donation options. This builds the normal fork, not its
+separate Lite variant.
 
 ## Setup and build
 
