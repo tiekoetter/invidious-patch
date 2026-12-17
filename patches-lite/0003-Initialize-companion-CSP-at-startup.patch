@@ -1,0 +1,19 @@
+From 8bf6e25f463f532031dc6634a4b1b2b331d8f52e Mon Sep 17 00:00:00 2001
+From: Invidious patch wrapper <invidious-patch@localhost>
+Date: Thu, 17 Dec 2026 01:45:00 +0100
+Subject: [PATCH] Initialize companion CSP at startup
+
+diff --git a/src/invidious/helpers/backend_info.cr b/src/invidious/helpers/backend_info.cr
+--- a/src/invidious/helpers/backend_info.cr
++++ b/src/invidious/helpers/backend_info.cr
+@@ -31,7 +31,7 @@ module BackendInfo
+   end
+ 
+   @@status : Array(Int32) = Array.new(CONFIG.invidious_companion.size, Status::Dead.to_i)
+-  @@csp : Array(String) = Array.new(CONFIG.invidious_companion.size, "")
++  @@csp : Array(String) = CONFIG.invidious_companion.map { |companion| " #{companion_csp_source(companion.public_url.to_s)}" }
+   @@display_status : Array(Int32) = Array.new(CONFIG.invidious_companion.size, Status::Dead.to_i)
+   # Start of the current block of each backend. In memory only: after a restart
+   # of invidious every block gets the full pending time again.
+-- 
+2.56.1
