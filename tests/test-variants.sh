@@ -14,6 +14,8 @@ if grep -Eq 'git (maintenance run --auto|gc --auto)' "$tmp/git-trace"; then
 fi
 "$root/scripts/apply-patches.sh" --lite "$tmp/lite" >/dev/null
 
+node "$root/tests/test-player-range.js" "$tmp/full" "$tmp/lite"
+
 test -f "$tmp/full/src/invidious/views/donate.ecr"
 test ! -e "$tmp/lite/src/invidious/views/donate.ecr"
 grep -Fq 'https://www.tiekoetter.com/donate' "$tmp/full/src/invidious/views/donate.ecr"
