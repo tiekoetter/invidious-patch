@@ -16,6 +16,7 @@ by the local series, in filename order:
 Both variants include the forum link and hidden spam-trap address. Full adds a
 Tiekoetter.com link to the fork's donation page; Lite adds it to the footer,
 alongside the existing Invidious.io donation link.
+Both also fix the Companion content-security policy for URLs with a path prefix.
 
 Lite uses Redis without PostgreSQL. It removes accounts, subscriptions, the
 popular feed, API access keys and the fork's donation page. Disabling

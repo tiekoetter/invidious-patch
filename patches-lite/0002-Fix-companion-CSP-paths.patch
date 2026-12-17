@@ -1,0 +1,61 @@
+From 9fca776cf9190d7137d4c3208767b3b608a6ab22 Mon Sep 17 00:00:00 2001
+From: Invidious patch wrapper <invidious-patch@localhost>
+Date: Thu, 17 Dec 2026 01:00:00 +0100
+Subject: [PATCH] Fix companion CSP paths
+
+diff --git a/spec/invidious/utils_spec.cr b/spec/invidious/utils_spec.cr
+index 7c2c2711..441314a9 100644
+--- a/spec/invidious/utils_spec.cr
++++ b/spec/invidious/utils_spec.cr
+@@ -1,6 +1,17 @@
+ require "../spec_helper"
+ 
+ Spectator.describe "Utils" do
++  describe "companion_csp_source" do
++    it "allows resources below the companion path" do
++      expect(companion_csp_source("https://example.com/companion")).to eq("https://example.com/companion/")
++      expect(companion_csp_source("https://example.com/companion/")).to eq("https://example.com/companion/")
++    end
++
++    it "preserves the host and port and excludes query and fragment" do
++      expect(companion_csp_source("https://example.com:8282?x=1#test")).to eq("https://example.com:8282/")
++    end
++  end
++
+   describe "decode_date" do
+     it "parses short dates (en-US)" do
+       expect(decode_date("1s ago")).to be_close(Time.utc - 1.second, 500.milliseconds)
+diff --git a/src/invidious/helpers/backend_info.cr b/src/invidious/helpers/backend_info.cr
+index 2117b2fd..e9cf439c 100644
+--- a/src/invidious/helpers/backend_info.cr
++++ b/src/invidious/helpers/backend_info.cr
+@@ -183,7 +183,7 @@ module BackendInfo
+     @@csp_mutex.synchronize do
+       @@csp[index] = ""
+       companion_url.each do |url|
+-        @@csp[index] += " #{url}"
++        @@csp[index] += " #{companion_csp_source(url)}"
+       end
+     end
+   end
+diff --git a/src/invidious/helpers/utils.cr b/src/invidious/helpers/utils.cr
+index ede45b96..c7e853c3 100644
+--- a/src/invidious/helpers/utils.cr
++++ b/src/invidious/helpers/utils.cr
+@@ -350,6 +350,14 @@ def encrypt_ecb_without_salt(data, key)
+   return io
+ end
+ 
++def companion_csp_source(url : String) : String
++  uri = URI.parse(url)
++  uri.path = "#{uri.path.rstrip('/')}/"
++  uri.query = nil
++  uri.fragment = nil
++  uri.to_s
++end
++
+ def invidious_companion_encrypt(data)
+   timestamp = Time.utc.to_unix
+   encrypted_data = encrypt_ecb_without_salt("#{timestamp}|#{data}", CONFIG.invidious_companion_key)
+-- 
+2.56.1
