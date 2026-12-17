@@ -19,6 +19,24 @@ alongside the existing Invidious.io donation link.
 Both also fix the Companion content-security policy for URLs with a path prefix
 and initialize it before the first backend health check. They preserve DASH
 Range headers for Companion and ytproxy playback.
+Playback errors point to this wrapper's GitHub issues, the Tiekoetter forum,
+and the instance's email address.
+The displayed version and software metadata identify the wrapper commit rather
+than the temporary patched checkout. Builds from a modified wrapper checkout
+are marked as modified; unpublished commits will not be available on GitHub.
+
+The fork's existing themes can be configured without a patch. For Dracula
+defaults, set the following under `default_user_preferences` in the Invidious
+configuration:
+
+```yaml
+default_user_preferences:
+  theme_light: "dracula_light"
+  theme_dark: "dracula_dark"
+```
+
+These settings do not override existing user preferences. The Dracula themes
+use their own accent colors, not `#aa99cb`.
 
 Lite uses Redis without PostgreSQL. It removes accounts, subscriptions, the
 popular feed, API access keys and the fork's donation page. Disabling

@@ -1,0 +1,61 @@
+From: Copilot <223556219+Copilot@users.noreply.github.com>
+Subject: [PATCH] Report wrapper version
+
+diff --git a/src/invidious.cr b/src/invidious.cr
+--- a/src/invidious.cr
++++ b/src/invidious.cr
+@@ -86,10 +86,12 @@ if REDIS_DB.ping
+ end
+ HOST_URL = make_host_url(Kemal.config)
+ 
+-CURRENT_BRANCH  = {{ "#{`git branch | sed -n '/* /s///p'`.strip}" }}
+-CURRENT_COMMIT  = {{ "#{`git rev-list HEAD --max-count=1 --abbrev-commit`.strip}" }}
+-CURRENT_VERSION = {{ "#{`git log -1 --format=%ci | awk '{print $1}' | sed s/-/./g`.strip}" }}
+-CURRENT_TAG     = {{ "#{`git tag --points-at HEAD`.strip}" }}
++WRAPPER_COMMIT  = {{ "#{`git config --get wrapper.commit`.strip}" }}
++WRAPPER_DIRTY   = {{ "#{`git config --get wrapper.dirty`.strip}" }}
++CURRENT_BRANCH  = "wrapper"
++CURRENT_COMMIT  = WRAPPER_COMMIT[0, 8]
++CURRENT_VERSION = {{ "#{`git config --get wrapper.version`.strip}" }}
++CURRENT_TAG     = ""
+ 
+ # This is used to determine the `?v=` on the end of file URLs (for cache busting). We
+ # only need to expire modified assets, so we can use this to find the last commit that changes
+@@ -108,7 +110,7 @@ ASSET_COMMIT = {{ "#{`git rev-list HEAD --max-count=1 --abbrev-commit -- assets`
+ 
+ SOFTWARE = {
+   "name"    => "invidious",
+-  "version" => "#{CURRENT_VERSION}-#{CURRENT_COMMIT}",
++  "version" => "#{CURRENT_VERSION}-#{CURRENT_COMMIT}#{WRAPPER_DIRTY == "true" ? "-dirty" : ""}",
+   "branch"  => "#{CURRENT_BRANCH}",
+ }
+ 
+diff --git a/src/invidious/views/template.ecr b/src/invidious/views/template.ecr
+--- a/src/invidious/views/template.ecr
++++ b/src/invidious/views/template.ecr
+@@ -250,22 +250,7 @@
+             <div id="footer-bar" class="footer__bar">
+                 <div class="footer__bar-info">
+                     <div id="footer-version">
+-                        <%= I18n.translate(locale, "Current version: ") %>
+-                    <% if CONFIG.modified_source_code_url %>
+-                        <a href="<%= CONFIG.modified_source_code_url %>/commit/<%= CURRENT_COMMIT %>"><%= CURRENT_VERSION %>-<%= CURRENT_COMMIT %></a>
+-                    <% else %>
+-                        <a href="https://github.com/iv-org/invidious/commit/<%= CURRENT_COMMIT %>"><%= CURRENT_VERSION %>-<%= CURRENT_COMMIT %></a>
+-                    <% end %>
+-                    @ <%= CURRENT_BRANCH %>
+-                    <% if CURRENT_TAG != "" %>
+-                    (
+-                        <% if CONFIG.modified_source_code_url %>
+-                            <a href="<%= CONFIG.modified_source_code_url %>/releases/tag/<%= CURRENT_TAG %>"><%= CURRENT_TAG %></a>
+-                        <% else %>
+-                            <a href="https://github.com/iv-org/invidious/releases/tag/<%= CURRENT_TAG %>"><%= CURRENT_TAG %></a>
+-                        <% end %>
+-                    )
+-                    <% end %>
++                        <%= I18n.translate(locale, "Current version: ") %><a href="https://github.com/tiekoetter/invidious-patch/commit/<%= WRAPPER_COMMIT %>"><%= CURRENT_VERSION %>-<%= CURRENT_COMMIT %></a><% if WRAPPER_DIRTY == "true" %> (modified)<% end %>
+                     </div>
+                 </div>
+                 <div id="footer-legal" class="footer__bar-links">
+-- 
+2.56.1

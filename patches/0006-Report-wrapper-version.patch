@@ -1,0 +1,46 @@
+From: Copilot <223556219+Copilot@users.noreply.github.com>
+Subject: [PATCH] Report wrapper version
+
+diff --git a/src/invidious.cr b/src/invidious.cr
+--- a/src/invidious.cr
++++ b/src/invidious.cr
+@@ -98,10 +98,12 @@ end
+ HOST_URL           = make_host_url(Kemal.config)
+ MAX_ITEMS_PER_PAGE = 1500
+ 
+-CURRENT_BRANCH  = "nerdvpn"
+-CURRENT_COMMIT  = {{ "#{`git rev-list HEAD --max-count=1 --abbrev-commit`.strip}" }}
+-CURRENT_VERSION = {{ "#{`date +%Y.%m.%d`.strip}" }}
+-CURRENT_TAG     = {{ "#{`git tag --points-at HEAD`.strip}" }}
++WRAPPER_COMMIT  = {{ "#{`git config --get wrapper.commit`.strip}" }}
++WRAPPER_DIRTY   = {{ "#{`git config --get wrapper.dirty`.strip}" }}
++CURRENT_BRANCH  = "wrapper"
++CURRENT_COMMIT  = WRAPPER_COMMIT[0, 8]
++CURRENT_VERSION = {{ "#{`git config --get wrapper.version`.strip}" }}
++CURRENT_TAG     = ""
+ 
+ # This is used to determine the `?v=` on the end of file URLs (for cache busting). We
+ # only need to expire modified assets, so we can use this to find the last commit that changes
+@@ -120,7 +122,7 @@ ASSET_COMMIT = {{ "#{`git rev-list HEAD --max-count=1 --abbrev-commit -- assets`
+ 
+ SOFTWARE = {
+   "name"    => "invidious",
+-  "version" => "#{CURRENT_VERSION}-#{CURRENT_COMMIT}",
++  "version" => "#{CURRENT_VERSION}-#{CURRENT_COMMIT}#{WRAPPER_DIRTY == "true" ? "-dirty" : ""}",
+   "branch"  => "#{CURRENT_BRANCH}",
+ }
+ 
+diff --git a/src/invidious/views/template.ecr b/src/invidious/views/template.ecr
+--- a/src/invidious/views/template.ecr
++++ b/src/invidious/views/template.ecr
+@@ -314,7 +314,7 @@
+             <div id="footer-bar" class="footer__bar">
+                 <div class="footer__bar-info">
+                     <div id="footer-version">
+-                        <%= I18n.translate(locale, "Current version: ") %><a target="_blank" href="https://git.nerdvpn.de/NerdVPN.de/invidious/releases/tag/<%= CURRENT_VERSION %>-<%= CURRENT_COMMIT %>"><%= CURRENT_VERSION %>-<%= CURRENT_COMMIT %></a> @ <%= CURRENT_BRANCH %>
++                        <%= I18n.translate(locale, "Current version: ") %><a href="https://github.com/tiekoetter/invidious-patch/commit/<%= WRAPPER_COMMIT %>"><%= CURRENT_VERSION %>-<%= CURRENT_COMMIT %></a><% if WRAPPER_DIRTY == "true" %> (modified)<% end %>
+                     </div>
+                 </div>
+                 <div id="footer-legal" class="footer__bar-links">
+-- 
+2.56.1

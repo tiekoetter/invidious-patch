@@ -1,0 +1,26 @@
+From: Copilot <223556219+Copilot@users.noreply.github.com>
+Subject: [PATCH] Update playback error reporting links
+
+---
+ src/invidious/helpers/errors.cr | 6 +-----
+ 1 file changed, 1 insertion(+), 5 deletions(-)
+
+diff --git a/src/invidious/helpers/errors.cr b/src/invidious/helpers/errors.cr
+index 163e079b..e0d02c85 100644
+--- a/src/invidious/helpers/errors.cr
++++ b/src/invidious/helpers/errors.cr
+@@ -145,11 +145,7 @@ module Errors
+       watch_error_text_2 = I18n.translate(locale, "watch_error_text_2")
+       watch_error_text_3 = I18n.translate(locale, "watch_error_text_3")
+       watch_error_text_4 = I18n.translate(locale, "watch_error_text_4")
+-      watch_error_contact = I18n.translate(locale, "watch_error_contact")
+-      watch_error_contact_or = I18n.translate(locale, "watch_error_contact_or")
+-      watch_error_contact_github = I18n.translate(locale, "watch_error_contact_github")
+-
+-      error_message = "<div id='watch-error'><h2>" + error_title_text + "</h2><div id='watch-error-message' class='error-text'>" + remove_duplicate_phrases(message) + "</div><div class='error-text error-text--strong'>" + watch_error_text_1 + "</div><div class='error-text'>" + watch_error_text_2 + " <a href='https://nerdvpn.de/contact' target='_blank'>" + watch_error_contact + "</a> " + watch_error_contact_or + " <a href='https://git.nerdvpn.de/NerdVPN.de/invidious/issues/new/choose' target='_blank'>" + watch_error_contact_github + "</a></div><div class='error-text'>" + watch_error_text_3 + "</div><div class='error-text'>" + watch_error_text_4 + "</div></div>"
++      error_message = "<div id='watch-error'><h2>" + error_title_text + "</h2><div id='watch-error-message' class='error-text'>" + remove_duplicate_phrases(message) + "</div><div class='error-text error-text--strong'>" + watch_error_text_1 + "</div><div class='error-text'>" + watch_error_text_2 + "</div><ul><li><a href='https://github.com/tiekoetter/invidious-patch/issues'>GitHub</a></li><li><a href='https://forum.tiekoetter.com'>Forum</a></li><li><a href='mailto:invidious@tiekoetter.com'>invidious@tiekoetter.com</a></li></ul><div class='error-text'>" + watch_error_text_3 + "</div><div class='error-text'>" + watch_error_text_4 + "</div></div>"
+     else
+       error_title_text = I18n.translate(locale, "generic_error_title")
+       error_message = "<div id='generic-error'><h2>" + error_title_text + "</h2><div id='generic-error-message' class='error-text'>" + I18n.translate(locale, message) + "</div></div>"
+-- 
+2.56.1

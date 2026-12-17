@@ -37,6 +37,14 @@ mkdir -p "$(dirname "$destination")"
 git clone --quiet --no-hardlinks --no-checkout "$source_repo" "$destination"
 git -C "$destination" checkout --quiet --detach "$base"
 git -C "$destination" config wrapper.variant "$variant"
+git -C "$destination" config wrapper.commit "$(git -C "$root" rev-parse --verify HEAD)"
+git -C "$destination" config wrapper.version "$(git -C "$root" log -1 --format=%cs | tr '-' '.')"
+wrapper_status="$(git -C "$root" status --porcelain --untracked-files=normal)"
+if [[ -n "$wrapper_status" ]]; then
+  git -C "$destination" config wrapper.dirty true
+else
+  git -C "$destination" config wrapper.dirty false
+fi
 
 export LC_ALL=C
 shopt -s nullglob
