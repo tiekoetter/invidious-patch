@@ -18,8 +18,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - variant: full
-            image_suffix: ''
           - variant: lite
             image_suffix: '-lite'
     steps:
@@ -31,23 +29,15 @@ jobs:
           MIRROR_SSH_KEY: ${{ secrets.INVIDIOUS_MIRROR_SSH_KEY }}
         run: ./scripts/fetch-ci-source.sh
       - name: Test variant selection
-        if: matrix.variant == 'full'
         run: ./tests/test-variants.sh
       - name: Build patched image
-        env:
-          VARIANT: ${{ matrix.variant }}
-        run: |
-          if [ "$VARIANT" = lite ]; then
-            ./scripts/build-container-image.sh --lite invidious-patch:ci
-          else
-            ./scripts/build-container-image.sh invidious-patch:ci
-          fi
+        run: ./scripts/build-container-image.sh --lite invidious-patch:ci
       - name: Image metadata
         if: github.event_name != 'pull_request'
         id: meta
         uses: docker/metadata-action@v6
         with:
-          images: ghcr.io/${{ github.repository }}${{ matrix.image_suffix }}
+          images: ghcr.io/${{ github.repository }}-lite
           tags: |
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}

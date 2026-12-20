@@ -5,14 +5,14 @@ Subject: [PATCH] Add Lite forum and donation links and spam trap
 
 Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
 ---
- src/invidious/views/template.ecr | 7 ++++++-
- 1 file changed, 6 insertions(+), 1 deletion(-)
+ src/invidious/views/template.ecr | 8 +++++++-
+ 1 file changed, 7 insertions(+), 1 deletion(-)
 
 diff --git a/src/invidious/views/template.ecr b/src/invidious/views/template.ecr
 index fe0edb6a..f9ff750f 100644
 --- a/src/invidious/views/template.ecr
 +++ b/src/invidious/views/template.ecr
-@@ -235,7 +235,9 @@
+@@ -235,7 +235,10 @@
                          <% if CONFIG.modified_source_code_url %>
                              <li><a href="<%= CONFIG.modified_source_code_url %>"><%= I18n.translate(locale, "footer_modfied_source_code") %></a></li>
                          <% end %>
@@ -20,6 +20,7 @@ index fe0edb6a..f9ff750f 100644
 +                        <li><a href="https://forum.tiekoetter.com">Forum</a></li>
 +                        <li><a href="https://www.tiekoetter.com/donate"><%= I18n.translate(locale, "footer_donate_page") %> @ Tiekoetter.com</a></li>
 +                        <li><a href="https://invidious.io/donate/"><%= I18n.translate(locale, "footer_donate_page") %> @ Invidious.io</a></li>
++                        <li><a href="https://nerdvpn.de/donate"><%= I18n.translate(locale, "footer_donate_page") %> @ NerdVPN.de</a></li>
                      </ul>
                      <% if CONFIG.footer %>
                          <div id="footer-info" class="footer__info">

@@ -51,6 +51,7 @@ for variant in full lite; do
 done
 grep -Fq 'https://www.tiekoetter.com/donate' "$tmp/lite/src/invidious/views/template.ecr"
 grep -Fq 'https://invidious.io/donate/' "$tmp/lite/src/invidious/views/template.ecr"
+grep -Fq 'https://nerdvpn.de/donate' "$tmp/lite/src/invidious/views/template.ecr"
 
 if "$root/scripts/format-patches.sh" --lite "$tmp/full" >"$tmp/error" 2>&1; then
   echo "Full checkout was accepted for Lite patch export." >&2

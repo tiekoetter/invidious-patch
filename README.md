@@ -15,7 +15,7 @@ by the local series, in filename order:
 
 Both variants include the forum link and hidden spam-trap address. Full adds a
 Tiekoetter.com link to the fork's donation page; Lite adds it to the footer,
-alongside the existing Invidious.io donation link.
+alongside the existing Invidious.io link and NerdVPN.de's donation page.
 Both also fix the Companion content-security policy for URLs with a path prefix
 and initialize it before the first backend health check. They preserve DASH
 Range headers for Companion and ytproxy playback.
@@ -124,12 +124,13 @@ Use a fresh preparation checkout as described above. To pin a specific fork
 release or commit instead, check it out in `invidious`, update its `build`
 submodule as above, and commit the outer submodule pointer. If patches fail,
 resolve and refresh them before accepting the version update. The scheduled
-GitHub workflow proposes updates in a pull request and reports patch failures.
+GitHub workflow checks the submodule diff and proposes updates in a pull
+request; patch checks and the Lite image build run from the pull-request
+workflow.
 The repository's GitHub Actions settings must allow workflows to create pull
-requests. The build workflow publishes successful default-branch and version-tag
-builds to separate GHCR images: `ghcr.io/tiekoetter/invidious-patch` and
-`ghcr.io/tiekoetter/invidious-patch-lite`. Each has its own `latest`, version,
-and SHA tags. Pull requests are built without publishing.
+requests. Automated workflows currently build and publish only Lite to
+`ghcr.io/tiekoetter/invidious-patch-lite`; Full remains available for manual
+builds. Pull requests are built without publishing.
 
 ## GitHub Actions source mirror
 
