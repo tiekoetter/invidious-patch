@@ -8,7 +8,6 @@ on:
 permissions:
   contents: write
   pull-requests: write
-  statuses: write
 
 concurrency:
   group: bump-invidious-submodule
@@ -39,6 +38,17 @@ jobs:
               exit "$diff_status"
             fi
           fi
+      - name: Describe update
+        if: steps.update.outputs.changed == 'true'
+        env:
+          BEFORE: ${{ steps.update.outputs.before }}
+          AFTER: ${{ steps.update.outputs.after }}
+        run: |
+          {
+            ./scripts/describe-fork-update.sh "$BEFORE" "$AFTER"
+            echo
+            echo "Patch checks and the Lite image build run in the pull-request workflow once a maintainer approves the run."
+          } > "$RUNNER_TEMP/pr-body.md"
       - name: Create update pull request
         id: pr
         if: steps.update.outputs.changed == 'true'
@@ -50,8 +60,5 @@ jobs:
           title: 'chore: bump Invidious fork'
           author: 'github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>'
           committer: 'github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>'
-          body: |
-            Fork revision: `${{ steps.update.outputs.before }}` → `${{ steps.update.outputs.after }}`
-
-            The pull-request workflow runs patch checks and builds the Lite image.
+          body-path: ${{ runner.temp }}/pr-body.md
           add-paths: invidious

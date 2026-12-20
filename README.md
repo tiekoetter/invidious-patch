@@ -125,8 +125,10 @@ release or commit instead, check it out in `invidious`, update its `build`
 submodule as above, and commit the outer submodule pointer. If patches fail,
 resolve and refresh them before accepting the version update. The scheduled
 GitHub workflow checks the submodule diff and proposes updates in a pull
-request; patch checks and the Lite image build run from the pull-request
-workflow.
+request that lists the fork's new commits, changed files and submodule
+revisions. Patch checks and the Lite image build run from the pull-request
+workflow; GitHub holds that run for approval because the pull request is
+opened by the workflow.
 The repository's GitHub Actions settings must allow workflows to create pull
 requests. Automated workflows currently build and publish only Lite to
 `ghcr.io/tiekoetter/invidious-patch-lite`; Full remains available for manual
