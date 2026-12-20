@@ -15,6 +15,7 @@ fi
 "$root/scripts/apply-patches.sh" --lite "$tmp/lite" >/dev/null
 
 node "$root/tests/test-player-range.js" "$tmp/full" "$tmp/lite"
+node "$root/tests/test-playback-and-embeds.js" "$tmp/full" "$tmp/lite"
 
 expected_commit="$(git -C "$root" rev-parse --verify HEAD)"
 expected_version="$(git -C "$root" log -1 --format=%cs | tr '-' '.')"

@@ -1,0 +1,177 @@
+From: Invidious patch wrapper <invidious-patch@localhost>
+Subject: [PATCH] Disable video embeds
+
+diff --git a/assets/js/player.js b/assets/js/player.js
+index 8d3372af..d1edfe07 100644
+--- a/assets/js/player.js
++++ b/assets/js/player.js
+@@ -39,10 +39,9 @@ if (player_data.aspect_ratio) {
+     options.aspectRatio = player_data.aspect_ratio;
+ }
+ 
+-var embed_url = new URL(location);
+-embed_url.searchParams.delete('v');
+-var short_url = location.origin + '/' + video_data.id + embed_url.search;
+-embed_url = location.origin + '/embed/' + video_data.id + embed_url.search;
++var share_url = new URL(location);
++share_url.searchParams.delete('v');
++var short_url = location.origin + '/' + video_data.id + share_url.search;
+ 
+ var save_player_pos_key = 'save_player_pos';
+ 
+@@ -165,12 +164,6 @@ player.on('timeupdate', function () {
+ 
+     let domain = window.location.origin;
+ 
+-    let elem_iv_embed = document.getElementById('link-iv-embed');
+-    if (elem_iv_embed) {
+-        let base_url_iv_embed = elem_iv_embed.getAttribute('data-base-url');
+-        elem_iv_embed.href = addCurrentTimeToURL(base_url_iv_embed, domain);
+-    }
+-
+     let elem_iv_other = document.getElementById('link-iv-other');
+     if (elem_iv_other) {
+         let base_url_iv_other = elem_iv_other.getAttribute('data-base-url');
+@@ -193,12 +186,7 @@ var shareOptions = {
+     },
+     title: player_data.title,
+     description: player_data.description,
+-    image: player_data.thumbnail,
+-    get embedCode() {
+-        // Single quotes inside here required. HTML inserted as is into value attribute of input
+-        return "<iframe id='ivplayer' width='640' height='360' src='" +
+-            addCurrentTimeToURL(embed_url) + "' style='border:none;'></iframe>";
+-    }
++    image: player_data.thumbnail
+ };
+ 
+ if (location.pathname.startsWith('/embed/')) {
+diff --git a/assets/js/sabr_page_player.js b/assets/js/sabr_page_player.js
+index 5e5c84ed..3852826c 100644
+--- a/assets/js/sabr_page_player.js
++++ b/assets/js/sabr_page_player.js
+@@ -129,7 +129,6 @@
+             update('link-yt-watch');
+             update('link-yt-embed', undefined, 'start');
+         }
+-        update('link-iv-embed', location.origin);
+         update('link-iv-other', location.origin);
+         update('link-iv-listen', location.origin);
+     }
+diff --git a/src/invidious/frontend/comments_youtube.cr b/src/invidious/frontend/comments_youtube.cr
+index 8bbdad85..24da14ba 100644
+--- a/src/invidious/frontend/comments_youtube.cr
++++ b/src/invidious/frontend/comments_youtube.cr
+@@ -104,10 +104,10 @@ module Invidious::Frontend::Comments
+                   <p>#{attachment["error"]}</p>
+                 </div>
+                 END_HTML
+-            else
++            elsif video_id = attachment["videoId"]?.try &.as_s?
+               html << <<-END_HTML
+                 <div class="pure-g video-iframe-wrapper">
+-                  <iframe class="video-iframe" src='/embed/#{attachment["videoId"]?}?autoplay=0'></iframe>
++                  <a href="/watch?v=#{URI.encode_www_form(video_id)}">#{I18n.translate(locale, "search_filters_type_option_video")}</a>
+                 </div>
+                 END_HTML
+             end
+diff --git a/src/invidious/helpers/handlers.cr b/src/invidious/helpers/handlers.cr
+index 2510d8ae..3682bcf9 100644
+--- a/src/invidious/helpers/handlers.cr
++++ b/src/invidious/helpers/handlers.cr
+@@ -106,11 +106,7 @@ class DisableAbusableAPIHandler < Kemal::Handler
+ end
+ 
+ class DenyFrame < Kemal::Handler
+-  exclude ["/embed/*"]
+-
+   def call(env)
+-    return call_next env if exclude_match? env
+-
+     env.response.headers["X-Frame-Options"] = "sameorigin"
+     call_next env
+   end
+diff --git a/src/invidious/routes/before_all.cr b/src/invidious/routes/before_all.cr
+index 895915ee..61e82105 100644
+--- a/src/invidious/routes/before_all.cr
++++ b/src/invidious/routes/before_all.cr
+@@ -78,13 +78,6 @@ module Invidious::Routes::BeforeAll
+ 
+     env.set "header_x-forwarded-host", env.request.headers["X-Forwarded-Host"]?
+ 
+-    # Only allow the pages at /embed/* to be embedded
+-    if env.request.resource.starts_with?("/embed")
+-      frame_ancestors = "'self' file: http: https:"
+-    else
+-      frame_ancestors = "'none'"
+-    end
+-
+     # TODO: Remove style-src's 'unsafe-inline', requires to remove all
+     # inline styles (<style> [..] </style>, style=" [..] ")
+     # Note: the SABR player's YouTube requests (Innertube, BotGuard, media) all go
+@@ -103,7 +96,7 @@ module Invidious::Routes::BeforeAll
+       "media-src 'self' blob: data:" + extra_media_csp,
+       "child-src 'self' blob:",
+       "frame-src 'self'",
+-      "frame-ancestors " + frame_ancestors,
++      "frame-ancestors 'none'",
+     }.join("; ")
+ 
+     env.response.headers["Referrer-Policy"] = "same-origin"
+diff --git a/src/invidious/routing.cr b/src/invidious/routing.cr
+index 20e6bb47..885f9f1f 100644
+--- a/src/invidious/routing.cr
++++ b/src/invidious/routing.cr
+@@ -130,9 +130,6 @@ module Invidious::Routing
+     get "/e/:id", Routes::Watch, :redirect
+ 
+     post "/download", Routes::Watch, :download
+-
+-    get "/embed/", Routes::Embed, :redirect
+-    get "/embed/:id", Routes::Embed, :show
+   end
+ 
+   def register_yt_playlist_routes
+diff --git a/src/invidious/views/watch.ecr b/src/invidious/views/watch.ecr
+index 97c4724b..149e0edd 100644
+--- a/src/invidious/views/watch.ecr
++++ b/src/invidious/views/watch.ecr
+@@ -13,19 +13,11 @@
+ <meta property="og:image" content="<%= HOST_URL %>/vi/<%= video.id %>/maxres.jpg">
+ <meta property="og:description" content="<%= HTML.escape(video.short_description) %>">
+ <meta property="og:type" content="video.other">
+-<meta property="og:video:url" content="<%= HOST_URL %>/embed/<%= video.id %>">
+-<meta property="og:video:secure_url" content="<%= HOST_URL %>/embed/<%= video.id %>">
+-<meta property="og:video:type" content="text/html">
+-<meta property="og:video:width" content="1280">
+-<meta property="og:video:height" content="720">
+-<meta name="twitter:card" content="player">
++<meta name="twitter:card" content="summary_large_image">
+ <meta name="twitter:url" content="<%= HOST_URL %>/watch?v=<%= video.id %>">
+ <meta name="twitter:title" content="<%= title %>">
+ <meta name="twitter:description" content="<%= HTML.escape(video.short_description) %>">
+ <meta name="twitter:image" content="<%= HOST_URL %>/vi/<%= video.id %>/maxres.jpg">
+-<meta name="twitter:player" content="<%= HOST_URL %>/embed/<%= video.id %>">
+-<meta name="twitter:player:width" content="1280">
+-<meta name="twitter:player:height" content="720">
+ <link rel="alternate" href="https://www.youtube.com/watch?v=<%= video.id %>">
+ <%= rendered "components/player_sources" %>
+ <title><%= title %> - Invidious</title>
+@@ -193,17 +185,6 @@ we're going to need to do it here in order to allow for translations.
+                     <a id="link-iv-other" data-base-url="<%= link_iv_other %>" href="<%= link_iv_other %>"><%= I18n.translate(locale, "Switch Invidious Instance") %></a>
+                 </div>
+ 
+-                <div id="embed-link" class="watch__action">
+-                    <%-
+-                        params_iv_embed = env.params.query.dup
+-                        params_iv_embed.delete_all("v")
+-
+-                        link_iv_embed = URI.new(path: "/embed/#{id}")
+-                        link_iv_embed = IV::HttpServer::Utils.add_params_to_url(link_iv_embed, params_iv_embed)
+-                    -%>
+-                    <a id="link-iv-embed" data-base-url="<%= link_iv_embed %>" href="<%= link_iv_embed %>"><%= I18n.translate(locale, "videoinfo_invidious_embed_link") %></a>
+-                </div>
+-
+                 <div id="annotations" class="watch__action">
+                     <% if params.annotations %>
+                         <a href="/watch?<%= env.params.query %>&iv_load_policy=3">

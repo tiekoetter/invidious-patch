@@ -1,0 +1,106 @@
+From: Invidious patch wrapper <invidious-patch@localhost>
+Subject: [PATCH] Use the selected companion for playback
+
+diff --git a/src/invidious/frontend/watch_page.cr b/src/invidious/frontend/watch_page.cr
+index b5f0861a..2bd50220 100644
+--- a/src/invidious/frontend/watch_page.cr
++++ b/src/invidious/frontend/watch_page.cr
+@@ -18,7 +18,7 @@ module Invidious::Frontend::WatchPage
+     end
+   end
+ 
+-  def download_widget(locale : String, video : Video, video_assets : VideoAssets) : String
++  def download_widget(locale : String, video : Video, video_assets : VideoAssets, invidious_companion : Config::CompanionConfig?) : String
+     if CONFIG.disabled?("downloads")
+       return "<p id=\"download\">#{I18n.translate(locale, "Download is disabled")}</p>"
+     end
+@@ -35,8 +35,7 @@ module Invidious::Frontend::WatchPage
+     end
+ 
+     url = "/download"
+-    if (CONFIG.invidious_companion.present?)
+-      invidious_companion = CONFIG.invidious_companion.sample
++    if invidious_companion
+       url = "#{invidious_companion.public_url}/download?check=#{invidious_companion_encrypt(video.id)}"
+     end
+ 
+diff --git a/src/invidious/helpers/backend_info.cr b/src/invidious/helpers/backend_info.cr
+index ee65fc0a..7e397346 100644
+--- a/src/invidious/helpers/backend_info.cr
++++ b/src/invidious/helpers/backend_info.cr
+@@ -12,6 +12,10 @@ module BackendInfo
+     (0...CONFIG.invidious_companion.size).to_a.group_by { |i| CONFIG.invidious_companion[i].group_name }
+   end
+ 
++  def current_companion(env)
++    CONFIG.invidious_companion[env.get("current_companion").as(Int32)]
++  end
++
+   # CSS modifier for a backend status.
+   def status_class(value : Int32?) : String
+     case value
+diff --git a/src/invidious/routes/api/manifest.cr b/src/invidious/routes/api/manifest.cr
+index b7ea8dd7..6e5d018e 100644
+--- a/src/invidious/routes/api/manifest.cr
++++ b/src/invidious/routes/api/manifest.cr
+@@ -9,7 +9,7 @@ module Invidious::Routes::API::Manifest
+     region = env.params.query["region"]?
+ 
+     if CONFIG.invidious_companion.present?
+-      invidious_companion = CONFIG.invidious_companion.sample
++      invidious_companion = BackendInfo.current_companion(env)
+       return env.redirect "#{invidious_companion.public_url}/api/manifest/dash/id/#{id}?#{env.params.query}"
+     end
+ 
+diff --git a/src/invidious/routes/embed.cr b/src/invidious/routes/embed.cr
+index b6d59269..fc0f36e6 100644
+--- a/src/invidious/routes/embed.cr
++++ b/src/invidious/routes/embed.cr
+@@ -248,7 +248,7 @@ module Invidious::Routes::Embed
+     end
+ 
+     if CONFIG.invidious_companion.present?
+-      invidious_companion = CONFIG.invidious_companion.sample
++      invidious_companion = BackendInfo.current_companion(env)
+     end
+ 
+     # The SABR player is only rendered for playable videos (and upcoming premieres)
+diff --git a/src/invidious/routes/video_playback.cr b/src/invidious/routes/video_playback.cr
+index b42b6ffd..f08ca033 100644
+--- a/src/invidious/routes/video_playback.cr
++++ b/src/invidious/routes/video_playback.cr
+@@ -245,7 +245,7 @@ module Invidious::Routes::VideoPlayback
+   def self.latest_version(env)
+     return Errors.error_template(403, Config::NO_PLAYER_BACKEND_MESSAGE) if !CONFIG.player_backend?
+     if CONFIG.invidious_companion.present?
+-      invidious_companion = CONFIG.invidious_companion.sample
++      invidious_companion = BackendInfo.current_companion(env)
+       return env.redirect "#{invidious_companion.public_url}/latest_version?#{env.params.query}"
+     end
+ 
+diff --git a/src/invidious/routes/watch.cr b/src/invidious/routes/watch.cr
+index 1714c63c..00c53e9b 100644
+--- a/src/invidious/routes/watch.cr
++++ b/src/invidious/routes/watch.cr
+@@ -228,7 +228,7 @@ module Invidious::Routes::Watch
+     )
+ 
+     if CONFIG.invidious_companion.present?
+-      invidious_companion = CONFIG.invidious_companion.sample
++      invidious_companion = BackendInfo.current_companion(env)
+     end
+ 
+     # The SABR player is only rendered for playable videos (and upcoming premieres)
+diff --git a/src/invidious/views/watch.ecr b/src/invidious/views/watch.ecr
+index 3c241160..5088f88b 100644
+--- a/src/invidious/views/watch.ecr
++++ b/src/invidious/views/watch.ecr
+@@ -219,7 +219,7 @@ we're going to need to do it here in order to allow for translations.
+                 </div>
+ 
+                 <div id="watch-download" class="watch__action watch__action--wide">
+-                    <%= Invidious::Frontend::WatchPage.download_widget(locale, video, video_assets) %>
++                    <%= Invidious::Frontend::WatchPage.download_widget(locale, video, video_assets, invidious_companion) %>
+                 </div>
+ 
+                 <% if user %>

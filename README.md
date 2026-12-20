@@ -17,8 +17,10 @@ Both variants include the forum link and hidden spam-trap address. Full adds a
 Tiekoetter.com link to the fork's donation page; Lite adds it to the footer,
 alongside the existing Invidious.io link and NerdVPN.de's donation page.
 Both also fix the Companion content-security policy for URLs with a path prefix
-and initialize it before the first backend health check. They preserve DASH
-Range headers for Companion and ytproxy playback.
+and initialize it before the first backend health check. Playback and downloads
+use the selected Companion, matching the page's policy. Video embeds are
+disabled; watch pages cannot be framed and embed URLs are not served. They
+preserve DASH Range headers for Companion and ytproxy playback.
 Playback errors point to this wrapper's GitHub issues, the Tiekoetter forum,
 and the instance's email address.
 The displayed version and software metadata identify the wrapper commit rather
@@ -102,9 +104,9 @@ alternative checkout path after any `--lite` flag. For Lite, use
 `.work/invidious-lite` and patches are exported to `patches-lite/`.
 The two series are independent, and each patch must apply to its own variant.
 Run `./tests/test-variants.sh` with Node.js to check patch replay, DASH Range
-headers and build selection for both variants without Docker.
-Run `./tests/test-csp-startup.sh` with Crystal installed to test the startup
-policy for both variants.
+headers, companion selection, disabled embeds and build selection for both
+variants without Docker. Run `./tests/test-csp-startup.sh` with Crystal
+installed to test the startup policy and selected companion for both variants.
 
 ## Updating versions
 
