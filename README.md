@@ -239,3 +239,12 @@ built from a trusted branch or a maintainer-run workflow.
   URL in `.gitmodules`
 - an authorized key that uses the `restrict` option and a forced command
   pointing to the installed `scripts/serve-invidious-mirror.sh`
+
+## License
+
+This repository, including the build scripts and patches, is licensed under the
+[GNU Affero General Public License v3.0 only](./LICENSE) (`AGPL-3.0-only`), the
+same license as [Invidious](https://github.com/iv-org/invidious).
+
+The NerdVPN fork and Invidious are included as submodules and remain the
+copyright of their respective authors.
