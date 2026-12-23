@@ -109,8 +109,7 @@ default_user_preferences:
   theme_dark: "dracula_dark"
 ```
 
-Existing user preferences are not overridden. The Dracula themes use their own
-accent colors, not `#aa99cb`.
+Existing user preferences are not overridden.
 
 ---
 
