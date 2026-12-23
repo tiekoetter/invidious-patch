@@ -1,35 +1,107 @@
-# Invidious patch wrapper
+# invidious-patch
 
-Builds the full and Lite variants of the
-[NerdVPN Invidious fork](https://git.nerdvpn.de/NerdVPN.de/invidious)
-at a pinned revision, with separate local patch series. Inspired by
+This is the build wrapper for my Invidious instance,
+**[invidious.tiekoetter.com](https://invidious.tiekoetter.com)**.
+
+It does not contain Invidious itself. It takes a pinned revision of the
+[NerdVPN Invidious fork](https://git.nerdvpn.de/NerdVPN.de/invidious), applies
+my patches on top, and builds a container image from the result. The approach is
+inspired by my
 [invidious-companion-patch](https://github.com/tiekoetter/invidious-companion-patch).
-The pinned fork contains the Invidious application as a second submodule and
-its own patches. The wrapper applies the appropriate upstream series, followed
-by the local series, in filename order:
 
-| Variant | Upstream series | Local series |
+**Having trouble with the instance?** Open an
+[issue](https://github.com/tiekoetter/invidious-patch/issues), ask in the
+[forum](https://forum.tiekoetter.com), or email
+[invidious@tiekoetter.com](mailto:invidious@tiekoetter.com).
+
+> [!WARNING]
+> The images are built for my instance and are not a drop-in replacement for
+> upstream Invidious. If you want to run them yourself, read
+> [Running it yourself](#running-it-yourself) first.
+
+## What is different
+
+These changes are added on top of the NerdVPN fork:
+
+- **Playback:** Playback and downloads use the selected Companion. DASH `Range`
+  headers are preserved for Companion and ytproxy playback.
+- **Content-security policy:** Companion URLs with a path prefix work, and the
+  policy is ready before the first backend health check.
+- **Embeds:** Video embeds are disabled. Embed URLs are not served, and watch
+  pages cannot be framed.
+- **Error messages:** Playback errors link to this repository's issues, the
+  forum and the instance's email address.
+- **Links:** A forum link and a Tiekoetter.com donation link are added, along
+  with a hidden spam-trap address.
+- **Version:** The displayed version and software metadata point to the commit
+  in this repository that the image was built from.
+
+## Full and Lite
+
+There are two variants, each with its own set of patches:
+
+| | Full | Lite |
 | --- | --- | --- |
-| Full | `invidious/patches/invidious` | `patches/*.patch` |
-| Lite | `invidious/patches/invidious-lite` | `patches-lite/*.patch` |
+| Database | PostgreSQL | Redis only, no PostgreSQL |
+| Accounts, subscriptions, popular feed, API access keys | Yes | Removed |
+| Tiekoetter.com donation link | On the fork's donation page | In the footer |
+| Prebuilt image | None, build it manually | `ghcr.io/tiekoetter/invidious-patch-lite` |
 
-Both variants include the forum link and hidden spam-trap address. Full adds a
-Tiekoetter.com link to the fork's donation page; Lite adds it to the footer,
-alongside the existing Invidious.io link and NerdVPN.de's donation page.
-Both also fix the Companion content-security policy for URLs with a path prefix
-and initialize it before the first backend health check. Playback and downloads
-use the selected Companion, matching the page's policy. Video embeds are
-disabled; watch pages cannot be framed and embed URLs are not served. They
-preserve DASH Range headers for Companion and ytproxy playback.
-Playback errors point to this wrapper's GitHub issues, the Tiekoetter forum,
-and the instance's email address.
-The displayed version and software metadata identify the wrapper commit rather
-than the temporary patched checkout. Builds from a modified wrapper checkout
-are marked as modified; unpublished commits will not be available on GitHub.
+The Lite footer also keeps the Invidious.io link and links to NerdVPN.de's
+donation page.
 
-The fork's existing themes can be configured without a patch. For Dracula
-defaults, set the following under `default_user_preferences` in the Invidious
-configuration:
+## Running it yourself
+
+### Prebuilt image
+
+Only Lite is published automatically:
+
+```sh
+docker pull ghcr.io/tiekoetter/invidious-patch-lite:latest
+```
+
+### Build locally
+
+You need Git, Bash and Docker with BuildKit.
+
+1. Clone the repository and initialize the two required submodules:
+
+   ```sh
+   git clone https://github.com/tiekoetter/invidious-patch.git
+   cd invidious-patch
+   git submodule update --init invidious
+   git -C invidious submodule update --init build
+   ```
+
+2. Build the variant you want:
+
+   ```sh
+   # Full
+   ./scripts/build-container-image.sh invidious-patch:local release
+
+   # Lite
+   ./scripts/build-container-image.sh --lite invidious-patch-lite:local release
+   ```
+
+   Replace `release` with `development` for a development build.
+
+The build also runs the application's Crystal specs. It works in a temporary
+checkout that is always removed afterwards, so your source checkouts are not
+modified.
+
+### Configuration
+
+See the [fork's README](https://git.nerdvpn.de/NerdVPN.de/invidious) for runtime
+configuration, database migrations, dependencies and compatibility warnings.
+
+**Switching from Full to Lite:** Back up PostgreSQL and keep the original image
+before you switch, and follow the fork's Lite deployment guide
+(`invidious/patches/invidious-lite/README.md`, available once the submodules are
+initialized). Disabling registration on a Full instance does not disable
+existing accounts.
+
+**Dracula theme:** The fork's themes need no patch. To make Dracula the default,
+add this to the Invidious configuration:
 
 ```yaml
 default_user_preferences:
@@ -37,121 +109,134 @@ default_user_preferences:
   theme_dark: "dracula_dark"
 ```
 
-These settings do not override existing user preferences. The Dracula themes
-use their own accent colors, not `#aa99cb`.
+Existing user preferences are not overridden. The Dracula themes use their own
+accent colors, not `#aa99cb`.
 
-Lite uses Redis without PostgreSQL. It removes accounts, subscriptions, the
-popular feed, API access keys and the fork's donation page. Disabling
-registration on a full instance does not disable existing accounts. Back up
-PostgreSQL and retain the original image before switching; see the fork's
-[Lite deployment guide](./invidious/patches/invidious-lite/README.md).
+---
 
-## Setup and build
+The rest of this document is for maintaining the wrapper.
 
-Requires Git, Bash and Docker with BuildKit. Clone and initialize the two
-required submodules:
+## How it works
 
-```sh
-git clone <this-repository-url>
-cd invidious-patch
-git submodule update --init invidious
-git -C invidious submodule update --init build
-```
+The `invidious` submodule pins the NerdVPN fork. The fork in turn pins the
+Invidious application as its own `build` submodule and ships its own patches.
+The wrapper applies the fork's patches first, then the local ones, each in
+filename order:
 
-Build a local release image (the optional final argument is `development`):
+| Variant | 1. Fork patches | 2. Local patches |
+| --- | --- | --- |
+| Full | `invidious/patches/invidious` | `patches/*.patch` |
+| Lite | `invidious/patches/invidious-lite` | `patches-lite/*.patch` |
 
-```sh
-./scripts/build-container-image.sh invidious-patch:local release
-./scripts/build-container-image.sh --lite invidious-patch-lite:local release
-```
+The build script then builds the fork's `nerdvpn/crystal-oci:latest` builder
+image, followed by the application image. The builder pulls its Crystal base
+directly from Docker Hub and keeps the Crystal and OpenSSL versions specified by
+the pinned fork.
 
-Each build prepares a fresh temporary checkout, builds the fork's required
-`nerdvpn/crystal-oci:latest` builder image, and builds the application image.
-The builder pulls its Crystal base directly from Docker Hub, preserving the
-Crystal and OpenSSL versions specified by the pinned fork.
-The temporary checkout is removed even on failure. The original source
-checkouts are not modified. The image build runs the application's Crystal
-specs through its Dockerfile. See the fork's README for its runtime
-configuration, database migrations, dependencies, and compatibility warnings;
-this is not a drop-in replacement for upstream Invidious.
+Builds from a wrapper checkout with uncommitted changes are marked as modified.
+If you build from an unpublished commit, the version shown will not be available
+on GitHub.
 
-## Adding patches
+## Changing patches
 
-```sh
-./scripts/apply-patches.sh
-cd .work/invidious
-# Edit files, then commit each logical change with git.
-git add <files>
-git commit -m "Describe the change"
-cd ../..
-./scripts/format-patches.sh
-```
+The two patch series are independent, and each patch must apply to its own
+variant. The commands below are for Full. For Lite, pass `--lite` to both
+scripts and use `.work/invidious-lite` and `patches-lite/` instead.
 
-The prepared checkout contains a `wrapper-base` tag after the fork's patches,
-followed by any existing local patch commits. Export creates one
-`git format-patch` file per local commit. To refresh existing patches, first
-move the old `patches/*.patch` files elsewhere; export deliberately refuses to
-overwrite them. Review and commit the resulting patch files in this repository.
-Uncommitted changes and merge commits cannot be exported. A failed patch application leaves the
-prepared checkout in place for inspection (`git am --abort` can stop a failed
-local patch application).
+1. Prepare a patched checkout:
 
-Preparation refuses to replace an existing `.work/invidious` checkout. Remove
-it only after saving any work, then prepare again. Both scripts accept an
-alternative checkout path after any `--lite` flag. For Lite, use
-`./scripts/apply-patches.sh --lite` and
-`./scripts/format-patches.sh --lite`; the checkout is
-`.work/invidious-lite` and patches are exported to `patches-lite/`.
-The two series are independent, and each patch must apply to its own variant.
-Run `./tests/test-variants.sh` with Node.js to check patch replay, DASH Range
-headers, companion selection, disabled embeds and build selection for both
-variants without Docker. Run `./tests/test-csp-startup.sh` with Crystal
-installed to test the startup policy and selected companion for both variants.
+   ```sh
+   ./scripts/apply-patches.sh
+   cd .work/invidious
+   ```
 
-## Updating versions
+2. Edit the files and commit each logical change separately:
 
-The `invidious` submodule pins the fork revision; that revision pins the
-application revision and its corresponding upstream patch series. To try the
-latest fork revision:
+   ```sh
+   git add <files>
+   git commit -m "Describe the change"
+   cd ../..
+   ```
+
+3. Move the old patch files out of the way, then export. Export writes one file
+   per local commit, including the existing patches, and refuses to run while
+   old patch files are present:
+
+   ```sh
+   mkdir -p .work/old-patches
+   mv patches/*.patch .work/old-patches/
+   ./scripts/format-patches.sh
+   ```
+
+4. Review and commit the resulting patch files in this repository.
+
+Good to know:
+
+- The `wrapper-base` tag in the prepared checkout marks the point after the
+  fork's patches. Local patch commits follow it.
+- Uncommitted changes and merge commits cannot be exported.
+- An existing prepared checkout is never replaced. Save your work and remove it
+  before preparing again.
+- If a patch fails to apply, the checkout is kept for inspection. Use
+  `git am --abort` there to stop a failed local patch application.
+- Both scripts accept a different checkout path as the last argument, after any
+  `--lite` flag.
+
+### Tests
+
+Neither test needs Docker, and both cover both variants:
+
+| Command | Requires | Checks |
+| --- | --- | --- |
+| `./tests/test-variants.sh` | Node.js | Patch replay, DASH `Range` headers, Companion selection, disabled embeds and build selection |
+| `./tests/test-csp-startup.sh` | Crystal | Startup content-security policy and selected Companion |
+
+## Updating the fork
+
+A scheduled GitHub workflow checks for new fork revisions and opens a pull
+request listing the new commits, changed files and submodule revisions. Its
+checks wait for manual approval because the pull request is opened by a
+workflow.
+
+To update manually, remove any existing prepared checkouts, then run:
 
 ```sh
 git submodule update --remote invidious
 git -C invidious submodule update --init build
 ./scripts/apply-patches.sh
 ./scripts/apply-patches.sh --lite
-# Test or build both variants, then commit the changed invidious submodule pointer.
 ```
 
-Use a fresh preparation checkout as described above. To pin a specific fork
-release or commit instead, check it out in `invidious`, update its `build`
-submodule as above, and commit the outer submodule pointer. If patches fail,
-resolve and refresh them before accepting the version update. The scheduled
-GitHub workflow checks the submodule diff and proposes updates in a pull
-request that lists the fork's new commits, changed files and submodule
-revisions. Patch checks and the Lite image build run from the pull-request
-workflow; GitHub holds that run for approval because the pull request is
-opened by the workflow.
-The repository's GitHub Actions settings must allow workflows to create pull
-requests. Automated workflows currently build and publish only Lite to
-`ghcr.io/tiekoetter/invidious-patch-lite`; Full remains available for manual
-builds. Pull requests are built without publishing.
+Test or build both variants, then commit the changed `invidious` submodule
+pointer. If patches fail to apply, fix and export them before accepting the
+update.
 
-## GitHub Actions source mirror
+To pin a specific release or commit, check it out in `invidious` instead of
+running the first command, then continue with the remaining steps.
+
+## GitHub Actions
+
+Pushes to `main` and version tags build and publish the Lite image. Pull
+requests are built without publishing. The repository's Actions settings must
+allow workflows to create pull requests.
+
+### Source mirror
 
 GitHub Actions fetches the fork through a read-only SSH mirror on
-`luna.sys.tiekoetter.net:27`; local clones continue to use the URL in
-`.gitmodules`. The mirror refreshes from NerdVPN on each connection, and fails
-the fetch if the refresh fails. The application submodule still comes directly
-from GitHub.
+`luna.sys.tiekoetter.net:27`. The mirror refreshes from NerdVPN on each
+connection, and the fetch fails if that refresh fails. The application submodule
+still comes directly from GitHub, and local clones use the URL in `.gitmodules`.
 
-Set the repository Actions secret `INVIDIOUS_MIRROR_SSH_KEY` to the private
-key authorized for the mirror. The SSH host key is pinned in
-`scripts/fetch-ci-source.sh`; verify and update it if the server key changes.
-Repository secrets are not available to pull requests from forks, so those
-builds require a trusted branch or maintainer-run workflow instead.
+**Repository setup:** Set the Actions secret `INVIDIOUS_MIRROR_SSH_KEY` to the
+private key authorized for the mirror. The SSH host key is pinned in
+`scripts/fetch-ci-source.sh`; if the server key changes, verify and update it.
+Pull requests from forks cannot access the secret, so those changes must be
+built from a trusted branch or a maintainer-run workflow.
 
-On the server, `scripts/serve-invidious-mirror.sh` is the forced command for
-the mirror key. Its account must have Git, `flock`, and a bare mirror at
-`~/invidious.git` created with `git clone --mirror` from the URL in
-`.gitmodules`. The key must use the `restrict` authorized-keys option and a
-forced command pointing to the installed script.
+**Server setup:** The mirror account needs:
+
+- Git and `flock`
+- a bare mirror at `~/invidious.git`, created with `git clone --mirror` from the
+  URL in `.gitmodules`
+- an authorized key that uses the `restrict` option and a forced command
+  pointing to the installed `scripts/serve-invidious-mirror.sh`
