@@ -59,7 +59,7 @@ index 5e5c84ed..3852826c 100644
          update('link-iv-listen', location.origin);
      }
 diff --git a/src/invidious/frontend/comments_youtube.cr b/src/invidious/frontend/comments_youtube.cr
-index 8bbdad85..24da14ba 100644
+index 3b277a6f..24da14ba 100644
 --- a/src/invidious/frontend/comments_youtube.cr
 +++ b/src/invidious/frontend/comments_youtube.cr
 @@ -104,10 +104,10 @@ module Invidious::Frontend::Comments
@@ -70,7 +70,7 @@ index 8bbdad85..24da14ba 100644
 +            elsif video_id = attachment["videoId"]?.try &.as_s?
                html << <<-END_HTML
                  <div class="pure-g video-iframe-wrapper">
--                  <iframe class="video-iframe" src='/embed/#{attachment["videoId"]?}?autoplay=0'></iframe>
+-                  <iframe class="video-iframe" loading="lazy" src='/embed/#{attachment["videoId"]?}?autoplay=0&preload=0'></iframe>
 +                  <a href="/watch?v=#{URI.encode_www_form(video_id)}">#{I18n.translate(locale, "search_filters_type_option_video")}</a>
                  </div>
                  END_HTML
